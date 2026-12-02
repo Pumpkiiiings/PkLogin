@@ -373,6 +373,8 @@ public class PkLoginPaper extends JavaPlugin {
         // setup logger filter
         LoggerFilterManager.setup(getLogger());
 
+        com.pumpkiiings.pklogin.paper.manager.LimboManager.init(this);
+
         // setup listeners
         setupListeners();
 
@@ -487,6 +489,7 @@ public class PkLoginPaper extends JavaPlugin {
         pm.registerEvents(new PlayerKickListeners(this), this);
         pm.registerEvents(new PlayerAuthenticateListener(this), this);
         pm.registerEvents(new com.pumpkiiings.pklogin.paper.listener.PremiumProfileListener(this), this);
+        pm.registerEvents(proxyAuthCoordinator, this);
     }
 
     public void detectUpdates() {

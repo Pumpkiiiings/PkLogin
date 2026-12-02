@@ -64,8 +64,10 @@ public class PluginMessageListener {
         }
 
         if (com.pumpkiiings.pklogin.common.PluginConstants.SUBCHANNEL_AUTHENTICATED.equals(subChannel)) {
+            boolean wasAuthenticated = plugin.isAuthenticated(player);
             // Player has successfully logged in or registered on the auth server
             if (!plugin.authenticate(player)) return;
+            if (wasAuthenticated) return;
             
             com.pumpkiiings.pklogin.api.event.velocity.auth.VelocityPlayerAuthLoginEvent apiEvent = 
                 new com.pumpkiiings.pklogin.api.event.velocity.auth.VelocityPlayerAuthLoginEvent(player);

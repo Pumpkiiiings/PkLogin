@@ -56,6 +56,7 @@ public class PlayerGeneralListeners implements Listener {
         // player who had actually logged in may leave a session behind.
         if (plugin.isAuthenticated(player)) {
             com.pumpkiiings.pklogin.common.manager.LoginSessions.remember(name, addressOf(player));
+            com.pumpkiiings.pklogin.paper.manager.LimboManager.saveDisconnectLocation(plugin, player);
         }
 
         // A late quit from the replaced connection must not clear the new
@@ -99,6 +100,16 @@ public class PlayerGeneralListeners implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerMove(PlayerMoveEvent e) {
         if (e.isCancelled()) return;
+
+        // PlayerTeleportEvent extends PlayerMoveEvent; allow plugin-initiated
+        // teleports (such as moving the unauthenticated player to spawn.yml).
+        if (e instanceof PlayerTeleportEvent) {
+            PlayerTeleportEvent.TeleportCause cause = ((PlayerTeleportEvent) e).getCause();
+            if (cause == PlayerTeleportEvent.TeleportCause.PLUGIN
+                    || cause == PlayerTeleportEvent.TeleportCause.UNKNOWN) {
+                return;
+            }
+        }
 
         Player player = e.getPlayer();
         String name = player.getName();

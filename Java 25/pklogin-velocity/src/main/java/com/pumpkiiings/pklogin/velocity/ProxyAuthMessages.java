@@ -90,4 +90,31 @@ public final class ProxyAuthMessages {
 
         return server.get().sendPluginMessage(PluginMessageListener.IDENTIFIER, out.toByteArray());
     }
+
+    /** Forwards an authorized {@code /pklogin setspawn} request to the admin's current backend. */
+    public static boolean sendSetSpawn(PkLoginVelocity plugin, Player player) {
+        String secret = plugin.getProxySecret();
+        if (secret == null || secret.isEmpty()) return false;
+
+        java.util.Optional<ServerConnection> server = player.getCurrentServer();
+        if (!server.isPresent()) return false;
+
+        String username = player.getUsername();
+        String uuid = player.getUniqueId().toString();
+        long timestamp = System.currentTimeMillis();
+        String nonce = ProxyMessageSecurity.newNonce();
+        String signature = ProxyMessageSecurity.sign(secret,
+                PluginConstants.SUBCHANNEL_SET_SPAWN,
+                username, uuid, Long.toString(timestamp), nonce);
+
+        ByteArrayDataOutput out = ByteStreams.newDataOutput();
+        out.writeUTF(PluginConstants.SUBCHANNEL_SET_SPAWN);
+        out.writeUTF(username);
+        out.writeUTF(uuid);
+        out.writeLong(timestamp);
+        out.writeUTF(nonce);
+        out.writeUTF(signature);
+
+        return server.get().sendPluginMessage(PluginMessageListener.IDENTIFIER, out.toByteArray());
+    }
 }

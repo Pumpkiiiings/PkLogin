@@ -58,6 +58,9 @@ public final class PluginConstants {
     /** Sub-channel a backend answers {@link #SUBCHANNEL_VERIFY} on. */
     public static final String SUBCHANNEL_VERIFY_REPLY = "PkLoginVerifyReply";
 
+    /** Sub-channel the proxy uses to forward {@code /pklogin setspawn} to the player's backend. */
+    public static final String SUBCHANNEL_SET_SPAWN = "SetSpawn";
+
     /** Address stored when a player's real IP is unavailable. */
     public static final String FALLBACK_ADDRESS = "127.0.0.1";
 

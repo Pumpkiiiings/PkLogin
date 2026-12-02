@@ -59,6 +59,11 @@ public class ProxyMessageListener implements PluginMessageListener {
 
         if (PluginConstants.SUBCHANNEL_AUTH_STATE_RESPONSE.equals(subChannel)) {
             handleAuthState(player, in);
+            return;
+        }
+
+        if (PluginConstants.SUBCHANNEL_SET_SPAWN.equals(subChannel)) {
+            handleSetSpawn(player, in);
         }
     }
 
@@ -214,22 +219,96 @@ public class ProxyMessageListener implements PluginMessageListener {
         if (plugin.isAuthenticated(player)) return;
 
         if (!plugin.authenticate(player)) return;
-        player.sendMessage(Messages.PREMIUM_AUTO_LOGIN.asString());
         LoginQueue.removeFromQueue(player.getName());
         // PlayerJoinEvent runs before the proxy can vouch for this connection.
         // Cancel anything that join processing may have started in that gap.
         com.pumpkiiings.pklogin.paper.manager.PremiumManager.forget(player.getName());
+        if (com.pumpkiiings.pklogin.common.manager.CaptchaManager.getInstance().isPending(player.getName())) {
+            com.pumpkiiings.pklogin.common.manager.CaptchaManager.getInstance().removePending(player.getName());
+            player.getScheduler().run(plugin, task -> player.closeInventory(), null);
+        }
+
+        boolean isBedrock = com.pumpkiiings.pklogin.common.hook.FloodgateHook.isBedrockPlayer(player.getUniqueId());
+        boolean isOfflineAccount = !isBedrock && plugin.getAccountManagement().getCached(player.getName())
+                .flatMap(opt -> opt)
+                .map(acc -> "OFFLINE".equalsIgnoreCase(acc.getUuidType()))
+                .orElse(false);
+
+        if (isBedrock) {
+            player.sendMessage(Messages.PREMIUM_AUTO_LOGIN.asString().replace("Premium", "Bedrock"));
+        } else if (isOfflineAccount) {
+            player.sendMessage(Messages.SESSION_RESUMED.asString());
+        } else {
+            player.sendMessage(Messages.PREMIUM_AUTO_LOGIN.asString());
+        }
 
         if (com.pumpkiiings.pklogin.common.settings.Settings.UI_TITLE_BAR.asBoolean()) {
             com.pumpkiiings.pklogin.paper.util.AdventureAPI.clearTitle(player);
-            com.pumpkiiings.pklogin.common.model.Title title = Messages.TITLE_PREMIUM_AUTO_LOGIN.asTitle();
-            com.pumpkiiings.pklogin.paper.util.AdventureAPI.showTitle(player,
-                    title.title, title.subtitle, title.start, title.duration, title.end);
+            if (!isOfflineAccount) {
+                com.pumpkiiings.pklogin.common.model.Title title = isBedrock
+                        ? Messages.TITLE_BEDROCK_AUTO_LOGIN.asTitle()
+                        : Messages.TITLE_PREMIUM_AUTO_LOGIN.asTitle();
+                com.pumpkiiings.pklogin.paper.util.AdventureAPI.showTitle(player,
+                        title.title, title.subtitle, title.start, title.duration, title.end);
+            }
         }
         plugin.runAsync(() -> new com.pumpkiiings.pklogin.api.event.bukkit.AsyncAuthenticateEvent(player).callEvt());
 
         player.getScheduler().run(plugin, task ->
                 com.pumpkiiings.pklogin.paper.manager.LimboManager.leaveLimbo(plugin, player), null);
+    }
+
+    private void handleSetSpawn(Player player, ByteArrayDataInput in) {
+        final String username;
+        final String uuid;
+        final long timestamp;
+        final String nonce;
+        final String signature;
+        try {
+            username = in.readUTF();
+            uuid = in.readUTF();
+            timestamp = in.readLong();
+            nonce = in.readUTF();
+            signature = in.readUTF();
+        } catch (IllegalStateException malformed) {
+            return;
+        }
+
+        String secret = plugin.getProxySecret();
+        if (secret == null || secret.isEmpty()) {
+            warnMissingSecret();
+            return;
+        }
+
+        if (!player.getName().equalsIgnoreCase(username)
+                || !player.getUniqueId().toString().equals(uuid)) {
+            return;
+        }
+
+        boolean authentic = ProxyMessageSecurity.verify(secret, signature, timestamp, nonce,
+                PluginConstants.SUBCHANNEL_SET_SPAWN,
+                username, uuid, Long.toString(timestamp), nonce);
+        if (!authentic) {
+            plugin.getLogger().warning("Rejected an unauthenticated SetSpawn message for "
+                    + player.getName() + ".");
+            return;
+        }
+
+        if (!player.hasPermission(com.pumpkiiings.pklogin.common.Permissions.ADMIN_SETSPAWN)) {
+            player.sendMessage(Messages.INSUFFICIENT_PERMISSIONS.asString());
+            return;
+        }
+
+        player.getScheduler().run(plugin, task -> {
+            org.bukkit.Location loc = player.getLocation().clone();
+            plugin.runAsync(() -> {
+                if (com.pumpkiiings.pklogin.paper.manager.LimboManager.setSpawn(plugin, loc)) {
+                    player.sendMessage(Messages.ADMIN_SETSPAWN_SUCCESS.asString());
+                } else {
+                    player.sendMessage("§cFailed to save spawn location.");
+                }
+            });
+        }, null);
     }
 
     /** Rate-limited so a misconfigured network does not flood the console. */

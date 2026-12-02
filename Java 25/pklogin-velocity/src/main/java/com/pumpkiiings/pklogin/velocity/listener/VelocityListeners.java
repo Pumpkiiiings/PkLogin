@@ -159,20 +159,30 @@ public class VelocityListeners {
                 .schedule();
 
         boolean isBedrock = com.pumpkiiings.pklogin.common.hook.FloodgateHook.isBedrockPlayer(player.getUniqueId());
+        boolean proxyVerified = isBedrock || player.isOnlineMode();
+        boolean alreadyAuthenticated = plugin.isAuthenticated(player);
 
         // isOnlineMode is the result of the Mojang handshake for this concrete
         // connection. It also avoids racing the asynchronous creation of a
         // first-time premium account in onPostLogin.
-        if (isBedrock || player.isOnlineMode()) {
+        if (proxyVerified) {
+            plugin.authenticate(player);
+        }
+
+        if (proxyVerified || alreadyAuthenticated) {
             // Give the backend a moment to finish setting the player up before
-            // telling it they are already authenticated.
+            // telling it they are already authenticated. This covers both
+            // premium/Bedrock auto-login and already-authenticated offline
+            // players switching servers or returning to the lobby after a backend
+            // shutdown.
             plugin.getServer().getScheduler()
-                .buildTask(plugin, () -> com.pumpkiiings.pklogin.velocity.ProxyAuthMessages
-                        .sendPremiumAutoLogin(plugin, player))
+                .buildTask(plugin, () -> {
+                    if (!plugin.isAuthenticated(player)) return;
+                    com.pumpkiiings.pklogin.velocity.ProxyAuthMessages
+                            .sendPremiumAutoLogin(plugin, player);
+                })
                 .delay(AUTO_LOGIN_DELAY_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
                 .schedule();
-
-            plugin.authenticate(player);
         }
     }
 

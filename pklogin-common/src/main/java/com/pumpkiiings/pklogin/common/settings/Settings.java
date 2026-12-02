@@ -151,7 +151,7 @@ public enum Settings {
     ),
     TELEPORT_LAST_LOCATION(
             "teleport.last-location",
-            true
+            false
     ),
     LIMBO_BLINDNESS_EFFECT(
             "limbo.blindness-effect",

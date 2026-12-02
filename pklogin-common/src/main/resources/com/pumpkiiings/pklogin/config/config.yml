@@ -303,7 +303,7 @@ teleport:
   safe-location: true
 
   # Defines if the player will be teleported to the last location upon exit.
-  last-location: true
+  last-location: false
 
 # Limbo settings.
 limbo:

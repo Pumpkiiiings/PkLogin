@@ -160,7 +160,7 @@ security:
 
 teleport:
   safe-location: true        # Teleport to spawn on join
-  last-location: true        # Restore position after login
+  last-location: false       # Restore position after login
 
 limbo:
   blindness-effect: false    # Apply blindness before login

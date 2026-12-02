@@ -52,15 +52,8 @@ public class PlayerAuthenticateListener implements Listener {
             }
         }
 
-        // Send PluginMessage to Bungee/Velocity to notify auth success
-        try {
-            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
-            java.io.DataOutputStream out = new java.io.DataOutputStream(b);
-            out.writeUTF(com.pumpkiiings.pklogin.common.PluginConstants.SUBCHANNEL_AUTHENTICATED);
-            player.sendPluginMessage(plugin, com.pumpkiiings.pklogin.common.PluginConstants.CHANNEL_MAIN, b.toByteArray());
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
+        // Send PluginMessage to Bungee/Velocity to notify auth success once the channel is registered
+        plugin.getProxyAuthCoordinator().notifyAuthenticated(player);
 
         if (com.pumpkiiings.pklogin.common.settings.Settings.UPDATES_NOTIFY_ADMINS.asBoolean()
                 && plugin.isUpdateAvailable()

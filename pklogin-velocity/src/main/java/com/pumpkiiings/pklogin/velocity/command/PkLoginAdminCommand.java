@@ -26,7 +26,7 @@ public class PkLoginAdminCommand extends VelocityAbstractCommand {
         if (args.length <= 1) {
             String prefix = args.length == 1 ? args[0].toLowerCase() : "";
             java.util.List<String> subcommands = java.util.Arrays.asList(
-                "help", "forcelogin", "unregister", "delete", "changepass", "verify", "dupeip", "cracked", "premium", "reload"
+                "help", "forcelogin", "unregister", "delete", "changepass", "verify", "dupeip", "cracked", "premium", "setspawn", "reload"
             );
             return java.util.concurrent.CompletableFuture.completedFuture(
                 subcommands.stream().filter(cmd -> cmd.startsWith(prefix)).collect(java.util.stream.Collectors.toList())
@@ -266,6 +266,22 @@ public class PkLoginAdminCommand extends VelocityAbstractCommand {
                     }
                 } else {
                     sendMessage(sender, Messages.ADMIN_ACCOUNT_NOT_FOUND.asString());
+                }
+                return;
+            }
+
+            case "setspawn": {
+                if (!sender.hasPermission(Permissions.ADMIN_SETSPAWN)) {
+                    sendMessage(sender, Messages.INSUFFICIENT_PERMISSIONS.asString());
+                    return;
+                }
+                if (!(sender instanceof Player)) {
+                    sendMessage(sender, "§cThis subcommand can only be executed by a player.");
+                    return;
+                }
+                Player player = (Player) sender;
+                if (!com.pumpkiiings.pklogin.velocity.ProxyAuthMessages.sendSetSpawn(plugin, player)) {
+                    player.spoofChatInput("/" + alias + " " + String.join(" ", args));
                 }
                 return;
             }

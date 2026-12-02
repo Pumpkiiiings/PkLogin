@@ -78,7 +78,11 @@ public class PkLoginCommandNode {
                             if (target != null && target.isOnline()) {
                                 if (!plugin.authenticate(target)) return;
                                 com.pumpkiiings.pklogin.paper.util.AdventureAPI.clearTitle(target);
-                                target.getScheduler().run(plugin, task -> target.sendMessage(Messages.SUCCESSFUL_LOGIN.asString()), null);
+                                target.getScheduler().run(plugin, task -> {
+                                    com.pumpkiiings.pklogin.paper.manager.LimboManager.leaveLimbo(plugin, target);
+                                    target.sendMessage(Messages.SUCCESSFUL_LOGIN.asString());
+                                }, null);
+                                new com.pumpkiiings.pklogin.api.event.bukkit.AsyncAuthenticateEvent(target).callEvt();
                                 sender.sendMessage(Messages.ADMIN_FORCELOGIN_SUCCESS.asString().replace("{0}", target.getName()));
                             } else {
                                 sender.sendMessage(Messages.PLAYER_NOT_ONLINE.asString("§cThat player is not online."));
@@ -166,15 +170,11 @@ public class PkLoginCommandNode {
                 .requires(source -> source.getSender().hasPermission(Permissions.ADMIN_SETSPAWN) && source.getSender() instanceof Player)
                 .executes(context -> {
                     Player player = (Player) context.getSource().getSender();
+                    org.bukkit.Location loc = player.getLocation().clone();
                     plugin.runAsync(() -> {
-                        File file = new File(plugin.getDataFolder(), "spawn.yml");
-                        org.bukkit.configuration.file.YamlConfiguration config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
-                        config.set("spawn", player.getLocation());
-                        try {
-                            config.save(file);
+                        if (com.pumpkiiings.pklogin.paper.manager.LimboManager.setSpawn(plugin, loc)) {
                             player.sendMessage(Messages.ADMIN_SETSPAWN_SUCCESS.asString());
-                        } catch (IOException e) {
-                            e.printStackTrace();
+                        } else {
                             player.sendMessage("§cFailed to save spawn location.");
                         }
                     });
@@ -381,6 +381,7 @@ public class PkLoginCommandNode {
         }
         plugin.setupSettings();
         plugin.reloadProxySecret();
+        com.pumpkiiings.pklogin.paper.manager.LimboManager.reload(plugin);
         // The timeout, or the whole feature, may have just been turned off; a
         // session opened under the old settings must not outlive them.
         com.pumpkiiings.pklogin.common.manager.LoginSessions.clear();

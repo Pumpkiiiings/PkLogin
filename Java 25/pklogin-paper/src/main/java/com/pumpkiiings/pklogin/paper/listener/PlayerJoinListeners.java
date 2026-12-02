@@ -62,6 +62,7 @@ public class PlayerJoinListeners implements Listener {
 
         if (session != null && session.isVerified()) {
             plugin.authenticate(player);
+            com.pumpkiiings.pklogin.paper.manager.LimboManager.restoreLastLocation(plugin, player);
 
             // First time in: Mojang's handshake just proved this connection owns
             // the account, so there is something to save and no password to ask
@@ -89,6 +90,7 @@ public class PlayerJoinListeners implements Listener {
                 && com.pumpkiiings.pklogin.common.settings.Settings.AUTOLOGIN_BEDROCK_ENABLE.asBoolean()
                 && com.pumpkiiings.pklogin.common.hook.FloodgateHook.isBedrockPlayer(player.getUniqueId())) {
             plugin.authenticate(player);
+            com.pumpkiiings.pklogin.paper.manager.LimboManager.restoreLastLocation(plugin, player);
             player.sendMessage(Messages.PREMIUM_AUTO_LOGIN.asString().replace("Premium", "Bedrock"));
             if (com.pumpkiiings.pklogin.common.settings.Settings.UI_TITLE_BAR.asBoolean()) {
                 com.pumpkiiings.pklogin.paper.util.AdventureAPI.showTitle(player, Messages.TITLE_BEDROCK_AUTO_LOGIN.asTitle().title, Messages.TITLE_BEDROCK_AUTO_LOGIN.asTitle().subtitle, Messages.TITLE_BEDROCK_AUTO_LOGIN.asTitle().start, Messages.TITLE_BEDROCK_AUTO_LOGIN.asTitle().duration, Messages.TITLE_BEDROCK_AUTO_LOGIN.asTitle().end);
@@ -101,6 +103,7 @@ public class PlayerJoinListeners implements Listener {
         // is already past the point either of those exists to guard.
         if (registered && com.pumpkiiings.pklogin.common.manager.LoginSessions.resume(name, ip)) {
             plugin.authenticate(player);
+            com.pumpkiiings.pklogin.paper.manager.LimboManager.restoreLastLocation(plugin, player);
             player.sendMessage(Messages.SESSION_RESUMED.asString());
             plugin.runAsync(() -> new com.pumpkiiings.pklogin.api.event.bukkit.AsyncAuthenticateEvent(player).callEvt());
             return;
